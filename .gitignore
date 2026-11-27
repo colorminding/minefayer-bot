@@ -3,3 +3,4 @@ profiles/
 .env
 accounts.json
 accounts.json.*
+.cloudflared-bin/
