@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minecraft account manager</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Minecraft account manager</h1>
+    <p>Use your own licensed accounts. Put this dashboard behind HTTPS before connecting over the Internet.</p>
+    <form id="unlock">
+      <label>Manager token <input id="token" type="password" autocomplete="off" required minlength="32"></label>
+      <button>Unlock</button>
+      <button id="lock" type="button">Lock</button>
+    </form>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <section id="dashboard" hidden>
+      <p id="server"></p>
+      <h2>Add an account</h2>
+      <form id="add">
+        <label>Microsoft email / offline username <input name="username" autocomplete="off" maxlength="254" required></label>
+        <label>Authentication <select name="auth"><option value="microsoft">Microsoft</option><option value="offline">Offline (testing only; requires ALLOW_OFFLINE=true)</option></select></label>
+        <label><input name="autostart" type="checkbox"> Start automatically</label>
+        <label><input name="reconnect" type="checkbox"> Retry disconnects (up to 8 attempts)</label>
+        <button>Add</button>
+      </form>
+      <h2>Accounts</h2>
+      <div id="accounts"></div>
+    </section>
+  </main>
+</body>
+</html>

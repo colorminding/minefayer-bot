@@ -38,8 +38,9 @@ account and follow its Microsoft device-login link/code, signing in to the
 account you added. No Microsoft password is stored by this application.
 Subsequent starts normally reuse that account's cached login.
 
-Offline authentication is only for your own offline-mode test server; it cannot
-log real accounts into an online-mode vanilla server.
+Offline authentication is disabled by default. Set `ALLOW_OFFLINE=true` only
+for your own offline-mode test server; it cannot log real accounts into an
+online-mode vanilla server.
 
 ## Deploy in Pelican
 
@@ -69,9 +70,11 @@ Restrict the allocation by firewall or proxy access controls where possible.
 | `MC_VERSION` | Auto-detect | Optional protocol version supported by Mineflayer |
 | `ACCOUNTS_FILE` | `./accounts.json` | Persistent account configuration |
 | `PROFILES_DIR` | `./profiles` | Isolated Microsoft token caches |
+| `ALLOW_OFFLINE` | `false` | Allow offline-mode test accounts |
 
 Inside a container, `localhost` means that container, not another Minecraft
 container. Use your Minecraft server's reachable hostname/IP and allocation.
+Use the actual destination hostname/IP and port, not a Minecraft SRV alias.
 No extra game-server inbound allocation is required for bots: they connect out
 to the server. Outbound Microsoft authentication endpoints must also be reachable.
 
@@ -88,9 +91,39 @@ Enable reconnect to retry a disconnected account with exponential backoff.
 Stopping one bot does not stop the manager or other bots. Pelican stop sends
 SIGTERM; the manager closes connections and clears pending actions/reconnects.
 Movement commands are time-limited so a lost dashboard does not hold a key forever.
+If you stop during Microsoft device login, finish that login or wait for it to
+expire before restarting the same account. A stopped login cannot join the
+Minecraft server later. Removing an account does not erase its cached tokens;
+to revoke local access, stop it and remove its profile directory from disk.
 
 This is a controller, not autonomous survival AI: it does not include pathfinding,
 resource collection, inventory automation, or arbitrary code execution.
+
+## HTTP controller API
+
+Every `/api/` request requires an `Authorization` header using the `Bearer`
+scheme, followed by a space and your `MANAGER_TOKEN`.
+POST requests require `Content-Type: application/json`; do not send the token
+as a query parameter. The dashboard uses the same API.
+
+| Method and path | JSON body / result |
+| --- | --- |
+| `GET /api/status` | Server destination and account states, including pending device login |
+| `POST /api/accounts` | `username`, optional `id`, `auth`, `autostart`, `reconnect` |
+| `DELETE /api/accounts/:id` | Stop and remove configuration; login cache stays on disk |
+| `POST /api/accounts/:id/start` | Empty object |
+| `POST /api/accounts/:id/stop` | Empty object |
+| `POST /api/accounts/:id/chat` | `message` (1–256 characters; `/commands` allowed) |
+| `POST /api/accounts/:id/move` | `control`, `durationMs` (50–5000) |
+| `POST /api/accounts/:id/look` | `yaw` (−π to π), `pitch` (−π/2 to π/2), in radians |
+
+Movement controls: `forward`, `back`, `left`, `right`, `jump`, `sprint`, `sneak`.
+Account settings are chosen when adding the account. The account file is a JSON
+array maintained by the manager; stop the manager before editing it manually.
+If automatic version probing fails during login, an old Microsoft device flow
+may continue polling briefly, but its connection is blocked permanently.
+Complete login with the intended account and avoid approving old prompts after
+retrying.
 
 ## Development
 
@@ -99,7 +132,9 @@ npm test
 npm audit
 ```
 
-Tests use Node's built-in test runner and fake Minecraft clients; they do not
-contact Microsoft or require a live Minecraft server. The lockfile pins the
-dependency tree. A `uuid` override keeps transitive authentication dependencies
-on a patched CommonJS-compatible release.
+Tests use Node's built-in test runner, fake clients, and a local offline-mode
+protocol server. They cover startup, a real Mineflayer loopback connection, and
+SIGTERM without contacting Microsoft or requiring an external Minecraft server.
+Real Microsoft sign-in must be verified with your licensed accounts.
+The lockfile pins the dependency tree. A `uuid` override keeps transitive
+authentication dependencies on a patched CommonJS-compatible release.
