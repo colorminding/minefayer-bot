@@ -24,6 +24,7 @@ function main () {
   }
   process.once('SIGTERM', shutdown)
   process.once('SIGINT', shutdown)
+  if (process.env.TUNNEL_TOKEN) process.once('SIGUSR2', shutdown)
   server.on('error', () => {
     console.error('Dashboard could not listen; check HOST and PORT.')
     shutdown()

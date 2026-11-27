@@ -84,9 +84,18 @@ provided the container can reach Cloudflare and download the connector.
    token is set, the manager downloads the pinned official Linux cloudflared
    binary for x64 or arm64, verifies its SHA-256, and starts it without root.
    The verified executable is cached in `.cloudflared-bin/` for later starts.
-5. Once the tunnel is connected, open `https://botmanager.colorminding.de`
+5. Check the tunnel's connection status in Cloudflare Zero Trust. Once it is
+   connected, open `https://botmanager.colorminding.de`
    and enter the **manager** token in the dashboard. The tunnel token is not
    used to unlock the dashboard.
+
+On the first start, the container needs outbound HTTPS access to GitHub's
+release assets. Cloudflared also needs outbound access to Cloudflare. If the
+download or connector fails, check the Pelican console and tunnel status;
+the manager exits rather than silently running without its configured tunnel.
+Cloudflared's own output is suppressed to avoid exposing sensitive details.
+The pinned connector version must be updated in the repository to receive
+cloudflared security updates.
 
 For additional protection, create a Cloudflare Access application for this
 hostname with an allow policy limited to your identity. Access does not protect
