@@ -1,10 +1,21 @@
 {
   "name": "mineflayer-bot",
   "version": "1.0.0",
+  "private": true,
+  "description": "Multi-account Mineflayer manager for Minecraft and Pelican",
   "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
-    "mineflayer": "^4.0.0",
-    "dotenv": "^16.0.0"
+    "dotenv": "^16.6.1",
+    "mineflayer": "^4.39.0"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
   }
 }
-

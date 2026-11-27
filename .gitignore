@@ -1,4 +1,5 @@
 node_modules/
 profiles/
 .env
-package.json
+accounts.json
+accounts.json.*
