@@ -49,11 +49,50 @@ online-mode vanilla server.
 2. Run `npm ci` during installation or in the console after updates.
 3. Set the startup command to **`npm start`** (or **`node bot.js`**).
 4. Set the environment variables below in the egg/panel, or create `.env`.
-   Set `PORT` to an HTTP allocation assigned to the container, and keep
-   `HOST=0.0.0.0`. The Minecraft destination port is a separate `MC_PORT`.
-5. Connect to the dashboard using the allocated hostname/IP and HTTP port.
+   Set `PORT` to the dashboard port. The Minecraft destination port is a
+   separate `MC_PORT`.
+5. To use Cloudflare Tunnel without SSH, follow the next section. Otherwise,
+   set `HOST=0.0.0.0` and connect using the allocated hostname/IP and HTTP port.
    Configure a **HTTPS reverse proxy** or a private VPN before remote use:
    plain HTTP exposes your manager token and Microsoft login codes in transit.
+
+### Cloudflare Tunnel from the same container
+
+This option works with a **separate, remotely managed** Cloudflare Tunnel. It
+does not modify your existing locally managed tunnel for the Pelican panel.
+No SSH, root access, inbound port forwarding, or host configuration is needed,
+provided the container can reach Cloudflare and download the connector.
+
+1. In Cloudflare Zero Trust, create a Cloudflare-managed tunnel. Keep its tunnel
+   token private: anyone with it can run a connector for that tunnel.
+2. Add a published application route for `botmanager.colorminding.de` to the
+   new tunnel. Select **HTTP** and point the service to `127.0.0.1:3000` (replace
+   `3000` if you choose a different `PORT`). This is the address inside the
+   same container as cloudflared. Ensure the hostname is not already assigned
+   to an incompatible DNS record or another tunnel.
+3. In Pelican's startup/environment settings, or in a private `.env` file
+   created through its file manager, set:
+   - `HOST=127.0.0.1` and `PORT=3000` (or your chosen dashboard port).
+   - `MANAGER_TOKEN` to a separate random secret of at least 32 characters.
+   - `TUNNEL_TOKEN` to the new tunnel's token. Do not put either token in a
+     startup command, Git, screenshots, or shared logs.
+   - `MC_HOST` and `MC_PORT` to the Minecraft server's reachable address.
+4. Install dependencies through your egg's installation/startup settings
+   using `npm ci` (the game-server console is not necessarily a shell).
+   Run `npm start` or `node bot.js`; a nodemon
+   startup targeting `bot.js` also launches both processes. When the tunnel
+   token is set, the manager downloads the pinned official Linux cloudflared
+   binary for x64 or arm64, verifies its SHA-256, and starts it without root.
+   The verified executable is cached in `.cloudflared-bin/` for later starts.
+5. Once the tunnel is connected, open `https://botmanager.colorminding.de`
+   and enter the **manager** token in the dashboard. The tunnel token is not
+   used to unlock the dashboard.
+
+For additional protection, create a Cloudflare Access application for this
+hostname with an allow policy limited to your identity. Access does not protect
+the direct container port; keep the manager bound to loopback as above. Treat
+both tokens as secrets and rotate them if exposed. If you remove `TUNNEL_TOKEN`,
+the manager runs without cloudflared as before.
 
 The Pelican panel login does **not** protect this application's allocated port.
 The manager token grants full control of every bot. Keep it private and do not
@@ -63,7 +102,8 @@ Restrict the allocation by firewall or proxy access controls where possible.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MANAGER_TOKEN` | Required | Random manager secret, at least 32 characters |
-| `HOST` | `0.0.0.0` | HTTP listener address |
+| `TUNNEL_TOKEN` | Unset | Optional token for a remotely managed Cloudflare Tunnel |
+| `HOST` | `0.0.0.0` without a tunnel | HTTP listener address; use `127.0.0.1` with a tunnel |
 | `PORT` | `3000` | HTTP dashboard port / Pelican allocation |
 | `MC_HOST` | `localhost` | Minecraft server destination |
 | `MC_PORT` | `25565` | Minecraft server destination port |
